@@ -15,7 +15,7 @@ const params = new URLSearchParams(location.search);
 const shot = params.get("shot");
 
 const state = {
-  level: 0, found: new Set(), mistakes: 0, score: 0,
+  level: 0, found: new Set(), mistakes: 0, score: 0, streak: 0,
   timeLeft: 0, screen: "title", message: "", hint: null,
   cursor: { x: PANEL_W / 2, y: PANEL_H / 2 }, lastTick: 0, flash: null,
 };
@@ -39,8 +39,11 @@ function mark(px, py) {
     const s = diffSpot(level, level.diffs[i]);
     if (Math.hypot(px - s.x, py - s.y) <= s.r) {
       state.found.add(i);
-      state.score += 100 + Math.floor(state.timeLeft / 5);
-      state.message = "Found: " + level.diffs[i].label + " — " + remaining() + " to go";
+      state.streak++;
+      const streakBonus = state.streak >= 3 ? (state.streak - 2) * 25 : 0;
+      state.score += 100 + Math.floor(state.timeLeft / 5) + streakBonus;
+      state.message = "Found: " + level.diffs[i].label + " — " + remaining() + " to go" +
+        (streakBonus ? " (streak +" + streakBonus + ")" : "");
       state.flash = { x: s.x, y: s.y, t: 0 };
       if (remaining() === 0) {
         state.score += Math.floor(state.timeLeft) * 5;
@@ -50,6 +53,7 @@ function mark(px, py) {
     }
   }
   state.mistakes++;
+  state.streak = 0;
   state.timeLeft = Math.max(0, state.timeLeft - 5);
   state.message = "Not there — minus 5 seconds";
   state.flash = { x: px, y: py, t: 0, miss: true };
